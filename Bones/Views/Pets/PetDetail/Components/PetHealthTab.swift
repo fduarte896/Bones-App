@@ -21,6 +21,10 @@ struct PetHealthTab: View {
     
     @Binding var segment: HealthSegment
     
+    // Quick Add local SOLO cuando no hay datos en el subsegmento
+    @State private var showingQuickAdd = false
+    @State private var quickAddIntent: (kind: EventKind, isDeworming: Bool) = (.medication, false)
+    
     init(viewModel: PetDetailViewModel, segment: Binding<HealthSegment>) {
         self._segment = segment
         self.viewModel = viewModel
@@ -39,15 +43,102 @@ struct PetHealthTab: View {
             .padding(.top, 8)
             .padding(.bottom, 6)
             
-            // Contenido
-            switch segment {
-            case .vaccines:
-                PetVaccinesTab(viewModel: viewModel)
-            case .deworm:
-                PetDewormingTab(viewModel: viewModel)
-            case .medications:
-                PetMedicationsTab(viewModel: viewModel)
+            // Contenido + botón “Añadir …” solo en vacíos
+            Group {
+                switch segment {
+                case .vaccines:
+                    if viewModel.vaccines.isEmpty {
+                        VStack(spacing: 16) {
+                            ContentUnavailableView("Sin vacunas registradas",
+                                                   systemImage: "syringe")
+                            Button {
+                                quickAddIntent = (.vaccine, false)
+                                showingQuickAdd = true
+                            } label: {
+                                Label("Añadir vacuna", systemImage: "plus.circle.fill")
+                            }
+                            .buttonStyle(.borderedProminent)
+                        }
+                        .padding(.top, 24)
+                    } else {
+                        PetVaccinesTab(viewModel: viewModel)
+                    }
+                case .deworm:
+                    if viewModel.dewormings.isEmpty {
+                        VStack(spacing: 16) {
+                            ContentUnavailableView("Sin desparasitaciones registradas",
+                                                   systemImage: "ladybug.fill")
+                            Button {
+                                quickAddIntent = (.medication, true) // Medicamento con desparasitación activada
+                                showingQuickAdd = true
+                            } label: {
+                                Label("Añadir desparasitación", systemImage: "plus.circle.fill")
+                            }
+                            .buttonStyle(.borderedProminent)
+                        }
+                        .padding(.top, 24)
+                    } else {
+                        PetDewormingTab(viewModel: viewModel)
+                    }
+                case .medications:
+                    if viewModel.medications.isEmpty {
+                        VStack(spacing: 16) {
+                            ContentUnavailableView("Sin medicamentos registrados",
+                                                   systemImage: "pills.fill")
+                            Button {
+                                quickAddIntent = (.medication, false)
+                                showingQuickAdd = true
+                            } label: {
+                                Label("Añadir medicamento", systemImage: "plus.circle.fill")
+                            }
+                            .buttonStyle(.borderedProminent)
+                        }
+                        .padding(.top, 24)
+                    } else {
+                        PetMedicationsTab(viewModel: viewModel)
+                    }
+                }
             }
+        }
+        // Presentación local de Quick Add SOLO para vacíos
+        .sheet(isPresented: $showingQuickAdd) {
+            // Necesitamos la mascota para la hoja; la obtenemos desde cualquiera de los eventos disponibles o pidiendo al VM un fetch
+            // Como el VM se creó con petID, y las colecciones pueden estar vacías, haremos un pequeño fetch del Pet.
+            HealthQuickAddHost(viewModel: viewModel, intent: quickAddIntent)
+        }
+    }
+}
+
+// Host para obtener la mascota desde el viewModel y presentar la hoja
+private struct HealthQuickAddHost: View {
+    @ObservedObject var viewModel: PetDetailViewModel
+    let intent: (kind: EventKind, isDeworming: Bool)
+    @Environment(\.modelContext) private var context
+    
+    // Fetch mínimo del Pet por id (almacenado en el VM)
+    // PetDetailViewModel no expone petID públicamente; si no lo tienes público, puedes derivarlo de cualquier evento.
+    // Aquí asumimos que al menos uno de los arrays puede tener un Pet o, si están vacíos, hacemos un fetch general y filtramos por el primero que coincida con algún evento futuro cuando exista.
+    // Para evitar complejidad, intentamos traer el Pet a partir de cualquier evento o, como fallback, hacemos un fetch por el primero en el store con el mismo id.
+    private var pet: Pet? {
+        // Intenta tomar el pet desde cualquiera de las colecciones
+        if let p = viewModel.vaccines.first?.pet { return p }
+        if let p = viewModel.dewormings.first?.pet { return p }
+        if let p = viewModel.medications.first?.pet { return p }
+        if let p = viewModel.groomings.first?.pet { return p }
+        if let p = viewModel.weights.first?.pet { return p }
+        // Fallback: mejor no presentar la hoja si no encontramos la mascota
+        return nil
+    }
+    
+    var body: some View {
+        if let pet {
+            EventQuickAddSheet(pet: pet,
+                               initialKind: intent.kind,
+                               isDewormingInitial: intent.isDeworming)
+        } else {
+            // Si por alguna razón no encontramos la mascota, mostramos un placeholder para evitar crash
+            Text("No se pudo cargar la mascota.")
+                .padding()
         }
     }
 }

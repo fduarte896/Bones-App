@@ -57,9 +57,15 @@ struct EventQuickAddSheet: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     
+    // Guardamos intención inicial para re-sincronizar en onAppear
+    private let initialKind: EventKind
+    private let isDewormingInitial: Bool
+    
     // Init
     init(pet: Pet, initialKind: EventKind = .medication, isDewormingInitial: Bool = false) {
         self.pet = pet
+        self.initialKind = initialKind
+        self.isDewormingInitial = isDewormingInitial
         _kind = State(initialValue: initialKind)
         // Solo tiene sentido preactivar el toggle si estamos en la UI de medicamento
         if initialKind == .medication {
@@ -71,6 +77,8 @@ struct EventQuickAddSheet: View {
     
     // ----------------- Estado -----------------
     @State private var kind: EventKind
+    // Asegura aplicar intención solo una vez (primera aparición)
+    @State private var didApplyInitialIntent = false
     
     // NUEVO: Quick Add por texto (IA)
     @State private var quickAddText: String = ""
@@ -285,6 +293,16 @@ struct EventQuickAddSheet: View {
                 }
             }
             .onAppear {
+                // Reaplica intención inicial solo la primera vez que aparece la hoja
+                if !didApplyInitialIntent {
+                    kind = initialKind
+                    if initialKind == .medication {
+                        isDeworming = isDewormingInitial
+                    } else {
+                        isDeworming = false
+                    }
+                    didApplyInitialIntent = true
+                }
                 if kind == .weight { prefillWeight() }
             }
             .onChange(of: kind) { _, newKind in
@@ -314,21 +332,41 @@ struct EventQuickAddSheet: View {
 private extension EventQuickAddSheet {
     
     var TypeChips: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(EventKind.allCases) { k in
-                    Button { kind = k } label: {
-                        Label(k.rawValue, systemImage: k.icon)
-                            .font(.subheadline)
-                            .padding(.vertical,6).padding(.horizontal,12)
-                            .background(Capsule().fill(kind == k ? Color.accentColor
-                                                                 : Color(.systemGray5)))
-                            .foregroundStyle(kind == k ? .white : .primary)
+        // Auto-scroll al chip seleccionado para que siempre sea visible
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(EventKind.allCases) { k in
+                        Button { kind = k } label: {
+                            Label(k.rawValue, systemImage: k.icon)
+                                .font(.subheadline)
+                                .padding(.vertical,6).padding(.horizontal,12)
+                                .background(Capsule().fill(kind == k ? Color.accentColor
+                                                                     : Color(.systemGray5)))
+                                .foregroundStyle(kind == k ? .white : .primary)
+                        }
+                        .buttonStyle(.plain)
+                        .id(k.id) // identificador estable para scrollTo
                     }
-                    .buttonStyle(.plain)
                 }
-            }.padding(.horizontal)
-        }.padding(.vertical,4)
+                .padding(.horizontal)
+            }
+            .padding(.vertical,4)
+            // Desplaza al seleccionado cuando aparece la hoja
+            .onAppear {
+                DispatchQueue.main.async {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        proxy.scrollTo(kind.id, anchor: .center)
+                    }
+                }
+            }
+            // Desplaza cuando cambia la selección (p. ej. por IA o por usuario)
+            .onChange(of: kind) { _, newKind in
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    proxy.scrollTo(newKind.id, anchor: .center)
+                }
+            }
+        }
     }
     
     @ViewBuilder var detailsSection: some View {
@@ -1457,4 +1495,3 @@ private extension Double {
             .modelContainer(for: Pet.self, inMemory: true)
     }
 }
-

@@ -213,7 +213,10 @@ struct PetDetailView: View {
                     }()
                     // Guardamos la intención en un closure dentro de onPresent
                     quickAddIntent = (initialKind, isDewormingInitial)
-                    showingQuickAdd = true
+                    // Presentar en el siguiente runloop para asegurar que el intent ya esté asentado
+                    DispatchQueue.main.async {
+                        showingQuickAdd = true
+                    }
                 } label: {
                     Label("Nuevo evento", systemImage: "plus")
                 }
@@ -289,4 +292,3 @@ private func ageString(for birth: Date?) -> String? {
     )
     PetDetailView(pet: samplePet)
 }
-
