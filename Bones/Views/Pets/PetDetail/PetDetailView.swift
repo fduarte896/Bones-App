@@ -226,6 +226,8 @@ struct PetDetailView: View {
             EventQuickAddSheet(pet: pet,
                                initialKind: quickAddIntent.kind,
                                isDewormingInitial: quickAddIntent.isDeworming)
+            // Forzar reinstanciación cuando cambia la intención
+            .id("\(quickAddIntent.kind.rawValue)-\(quickAddIntent.isDeworming ? "dew" : "norm")")
         }
         .sheet(isPresented: $isPresentingEdit) {
             EditPetSheet(pet: pet)
