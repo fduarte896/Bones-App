@@ -100,6 +100,11 @@ struct EventQuickAddSheet: View {
     @State private var rruleIntervalValue = 3
     @State private var rruleIntervalUnit: IntervalUnit = .months
     
+    // Desparasitación: refuerzo y anclaje de RRULE
+    @State private var dewormBoosterEnabled: Bool = false
+    @State private var dewormBoosterWeeks: Int = 3
+    @State private var rruleStartAfterBooster: Bool = false
+    
     // Vacuna
     @State private var manufacturer = ""
     
@@ -122,7 +127,7 @@ struct EventQuickAddSheet: View {
     @State private var scheduleEnabled = false
     
     // — Medicamentos —
-    @State private var scheduleMode: ScheduleMode = .interval
+    @State private var scheduleMode: ScheduleMode = .perDay
     @State private var intervalValue = 8
     @State private var intervalUnit: IntervalUnit = .hours
     // compat: no usado en .interval
@@ -147,7 +152,7 @@ struct EventQuickAddSheet: View {
     @State private var vaccineSeriesSpacingUnit: IntervalUnit = .weeks
     
     // Refuerzos (automático)
-    @State private var boostersEnabled: Bool = true
+    @State private var boostersEnabled: Bool = false
     @State private var boosterFrequencyValue: Int = 12
     @State private var boosterFrequencyUnit: IntervalUnit = .months // 12 meses = anual
     @State private var boosterRoundsCount: Int = 1
@@ -165,7 +170,8 @@ struct EventQuickAddSheet: View {
         NavigationStack {
             Form {
                 // ---------- Quick Add por texto (IA) ----------
-                #if !TESTFLIGHT
+                // Ocultamos la UI de IA sin borrar el código
+                #if false
                 Section("Añadir por texto") {
                     VStack(alignment: .leading, spacing: 8) {
                         TextField("Ej.: Amoxicilina 250 mg cada 8 h mañana 6pm",
@@ -252,6 +258,26 @@ struct EventQuickAddSheet: View {
                 // ---------- Programación futura ----------
                 futureScheduleSection
                 
+                // ---------- Refuerzo (Desparasitación) ----------
+                if kind == .medication && isDeworming {
+                    Section("Refuerzo") {
+                        Toggle("Añadir refuerzo", isOn: $dewormBoosterEnabled)
+                        if dewormBoosterEnabled {
+                            HStack {
+                                Text("En")
+                                    .foregroundStyle(.secondary)
+                                Stepper(value: $dewormBoosterWeeks, in: 1...12) {
+                                    Text("\(dewormBoosterWeeks) semana(s)")
+                                        .font(.body.monospacedDigit())
+                                }
+                            }
+                            Text("Se añadirá una dosis adicional después de la inicial.")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                
                 // ---------- RRULE para desparasitación ----------
                 if kind == .medication && isDeworming {
                     Section("Recurrencias") {
@@ -276,6 +302,22 @@ struct EventQuickAddSheet: View {
                             Text("Nota: Las recurrencias crearán este mismo evento de acuerdo a tu frecuencia seleccionada.")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
+                            
+                            Toggle("Iniciar recurrencias después del refuerzo", isOn: $rruleStartAfterBooster)
+                                .disabled(!dewormBoosterEnabled)
+                        }
+                    }
+                }
+                
+                // ---------- Previsualización (Medicamentos) ----------
+                if kind == .medication {
+                    Section("Previsualización") {
+                        if let dates = currentMedicationPreviewDates(), !dates.isEmpty {
+                            MedicationPreviewView(dates: dates)
+                        } else {
+                            Text("Sin datos para previsualizar")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
                         }
                     }
                 }
@@ -289,7 +331,7 @@ struct EventQuickAddSheet: View {
                     }
                 }
             }
-            .navigationTitle("Nuevo evento")
+            .navigationTitle(dynamicTitle)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar", action: dismiss.callAsFunction) }
                 ToolbarItem(placement: .confirmationAction) {
@@ -315,7 +357,7 @@ struct EventQuickAddSheet: View {
                 
                 if kind == .weight { prefillWeight() }
                 
-                print("[QuickAddSheet.onAppear] kind=\(kind) isDew=\(isDeworming)")
+                print("[QuickAddSheet.onAppear] kind=\(kind) isDeworming=\(isDeworming)")
             }
             .onChange(of: kind) { _, newKind in
                 if newKind == .weight { prefillWeight() }
@@ -340,6 +382,15 @@ struct EventQuickAddSheet: View {
             return descEmpty && selectedServices.isEmpty
         } else {
             return title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }
+    }
+    
+    private var dynamicTitle: String {
+        switch kind {
+        case .vaccine:    return "Nueva vacuna"
+        case .medication: return "Nuevo medicamento"
+        case .grooming:   return "Nuevo grooming"
+        case .weight:     return "Nuevo peso"
         }
     }
 }
@@ -448,13 +499,43 @@ private extension EventQuickAddSheet {
     }
     
     @ViewBuilder var futureScheduleSection: some View {
-        if kind == .medication || kind == .vaccine {
+        if kind == .medication {
             Section {
                 Toggle("Programar próximas dosis", isOn: $scheduleEnabled)
-                
                 if scheduleEnabled {
-                    if kind == .medication { medicationControls }
-                    if kind == .vaccine   { vaccineControls }
+                    medicationControls
+                }
+            }
+        } else if kind == .vaccine {
+            // 1) Próximas dosis (serie actual)
+            Section("Programar próximas dosis") {
+                Toggle("Programar próximas dosis", isOn: $scheduleEnabled)
+                if scheduleEnabled {
+                    vaccineSeriesControls
+                }
+            }
+            // 2) Refuerzos (siempre visible, toggle apagado por defecto)
+            Section("Programar refuerzos") {
+                Toggle("Programar refuerzos", isOn: $boostersEnabled)
+                if boostersEnabled {
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            Spacer()
+                            IntervalRow(value: $boosterFrequencyValue, unit: $boosterFrequencyUnit)
+                        }
+                        Stepper("Cantidad de rondas: \(boosterRoundsCount)", value: $boosterRoundsCount, in: 1...5)
+                        Toggle("Incluir serie corta en refuerzo", isOn: $boosterIncludesSeries)
+                    }
+                }
+            }
+            // 3) Previsualización (siempre visible)
+            Section("Previsualización") {
+                if let preview = currentVaccinePreview() {
+                    VaccinePreviewView(preview: preview)
+                } else {
+                    Text("Sin datos para previsualizar")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
             }
         }
@@ -467,46 +548,21 @@ private extension EventQuickAddSheet {
             if scheduleMode == .interval {
                 IntervalRow(value: $intervalValue, unit: $intervalUnit)
                 Stepper("Durante \(durationDays) día(s)", value: $durationDays, in: 1...90)
-                
-                // Resumen en vivo
-                let summary = intervalSummary(
-                    start: eventDate,
-                    durationDays: durationDays,
-                    stepValue: intervalValue,
-                    stepUnit: intervalUnit
-                )
-                if let summary {
-                    Text("Se crearán \(summary.total) dosis en total. Última: \(summary.last.formatted(date: .abbreviated, time: .shortened))")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
             } else {
                 Stepper("\(timesPerDay) × por día", value: $timesPerDay, in: 1...12)
                 Stepper("Durante \(durationDays) día(s)", value: $durationDays, in: 1...30)
             }
-            
-            // Previsualización detallada (ambos modos)
-            if let medDates = medicationPreview(
-                start: eventDate,
-                mode: scheduleMode,
-                intervalValue: intervalValue,
-                intervalUnit: intervalUnit,
-                durationDays: durationDays,
-                timesPerDay: timesPerDay
-            ), medDates.count > 1 {
-                MedicationPreviewView(dates: medDates)
-                    .padding(.top, 4)
-            }
         }
     }
     
-    // ---- Vacunas ----
     struct VaccineDose: Identifiable, Equatable {
         let id = UUID()
         var date: Date
     }
     
-    @ViewBuilder var vaccineControls: some View {
+    @ViewBuilder var vaccineControls: some View { vaccineSeriesControls }
+    
+    @ViewBuilder var vaccineSeriesControls: some View {
         VStack(alignment: .leading, spacing: 10) {
             // Selector de modo
             Picker("Modo", selection: $vaccineMode) {
@@ -526,35 +582,6 @@ private extension EventQuickAddSheet {
                         IntervalRow(value: $vaccineSeriesSpacingValue, unit: $vaccineSeriesSpacingUnit)
                     }
                 }
-                
-                // Refuerzos
-                Group {
-                    Toggle("Programar refuerzos", isOn: $boostersEnabled)
-                    if boostersEnabled {
-                        HStack {
-                            Spacer()
-                            IntervalRow(value: $boosterFrequencyValue, unit: $boosterFrequencyUnit)
-                        }
-                        Stepper("Cantidad de rondas: \(boosterRoundsCount)", value: $boosterRoundsCount, in: 1...5)
-                        Toggle("Incluir serie corta en refuerzo", isOn: $boosterIncludesSeries)
-                    }
-                }
-                
-                // Previsualización
-                if let preview = vaccinePreview(
-                    start: eventDate,
-                    seriesCount: vaccineSeriesDoseCount, // extra
-                    seriesSpacingValue: vaccineSeriesSpacingValue,
-                    seriesSpacingUnit: vaccineSeriesSpacingUnit,
-                    boostersEnabled: boostersEnabled,
-                    boosterFreqValue: boosterFrequencyValue,
-                    boosterFreqUnit: boosterFrequencyUnit,
-                    boosterRounds: boosterRoundsCount,
-                    boosterIncludesSeries: boosterIncludesSeries
-                ) {
-                    VaccinePreviewView(preview: preview)
-                }
-                
             } else {
                 // Modo manual (tu UI actual)
                 VStack(alignment: .leading, spacing: 6) {
@@ -729,12 +756,25 @@ extension EventQuickAddSheet {
         // Inserta el evento principal
         let primary = insertEvent(on: eventDate, doseLabel: nil, dewormSeriesID: dewormSeriesID, rrule: rrule)
         
+        // Desparasitación: refuerzo corto en X semanas
+        var boosterDateForRRULE: Date? = nil
+        if kind == .medication, isDeworming, dewormBoosterEnabled {
+            let boosterDate = addInterval(dewormBoosterWeeks, unit: .weeks, to: eventDate)
+            boosterDateForRRULE = boosterDate
+            // Etiquetamos como dosis 2/2 si no hay más programación adicional
+            insertEvent(on: boosterDate,
+                        doseLabel: "dosis 2/2",
+                        dewormSeriesID: dewormSeriesID,
+                        rrule: rrule)
+        }
+        
         // Programaciones futuras “manuales” (medicamentos/vacunas)
         if scheduleEnabled { scheduleFuture(from: primary, dewormSeriesID: dewormSeriesID, rrule: rrule) }
         
         // Expansión de RRULE para desparasitación (crea futuras ocurrencias reales)
         if kind == .medication, isDeworming, let rrule, let seriesID = dewormSeriesID {
-            expandDewormingRecurrence(anchor: eventDate, seriesID: seriesID, rrule: rrule)
+            let anchor = (rruleStartAfterBooster && dewormBoosterEnabled) ? (boosterDateForRRULE ?? eventDate) : eventDate
+            expandDewormingRecurrence(anchor: anchor, seriesID: seriesID, rrule: rrule)
         }
         
         try? context.save()
@@ -844,14 +884,12 @@ extension EventQuickAddSheet {
                                 rrule: isDeworming ? rrule : nil)
                 }
             } else {
-                let total = timesPerDay * durationDays
-                let hours = 24.0 / Double(timesPerDay)
-                for _ in 0..<(total-1) {
+                let dates = generateDailySchedule(start: primary.date, days: durationDays, timesPerDay: timesPerDay)
+                let total = dates.count
+                // Omitimos la primera (primary)
+                for d in dates.dropFirst() {
                     doseIndex += 1
-                    next = cal.date(byAdding: .hour,
-                                    value: Int(hours.rounded()),
-                                    to: next)!
-                    insertEvent(on: next,
+                    insertEvent(on: d,
                                 doseLabel: "dosis \(doseIndex)/\(total)",
                                 dewormSeriesID: isDeworming ? dewormSeriesID : nil,
                                 rrule: isDeworming ? rrule : nil)
@@ -1046,6 +1084,39 @@ private extension EventQuickAddSheet {
         return starts
     }
     
+    // Genera un calendario diario: M veces por día durante N días, anclado a la hora de inicio
+    func generateDailySchedule(start: Date, days: Int, timesPerDay: Int) -> [Date] {
+        let days = max(1, days)
+        let times = max(1, timesPerDay)
+        let cal = Calendar.current
+        var results: [Date] = []
+
+        // Hora ancla del inicio
+        let startComponents = cal.dateComponents([.hour, .minute, .second], from: start)
+        let secondsPerDay = 24.0 * 3600.0
+        let step = secondsPerDay / Double(times)
+
+        for dayOffset in 0..<days {
+            // Día actual, manteniendo la hora ancla para el primer slot
+            if let dayBase = cal.date(byAdding: .day, value: dayOffset, to: start) {
+                // Slot 0: a la hora ancla exacta
+                if let slot0 = cal.date(bySettingHour: startComponents.hour ?? 0,
+                                         minute: startComponents.minute ?? 0,
+                                         second: startComponents.second ?? 0,
+                                         of: dayBase) {
+                    results.append(slot0)
+                }
+                // Slots siguientes: separación uniforme dentro del día
+                for i in 1..<times {
+                    let t = (Double(i) * step)
+                    let next = (cal.startOfDay(for: dayBase)).addingTimeInterval(t)
+                    results.append(next)
+                }
+            }
+        }
+        return results.sorted()
+    }
+    
     // Previsualización de vacunas (serie + refuerzos)
     func vaccinePreview(start: Date,
                         seriesCount: Int,
@@ -1066,8 +1137,8 @@ private extension EventQuickAddSheet {
         if boostersEnabled {
             let starts = generateBoosterStarts(start: start,
                                                rounds: boosterRounds,
-                                               freqValue: boosterFrequencyValue,
-                                               freqUnit: boosterFrequencyUnit)
+                                               freqValue: boosterFreqValue,
+                                               freqUnit: boosterFreqUnit)
             for s in starts {
                 if boosterIncludesSeries {
                     let r = generateSeries(start: s,
@@ -1082,6 +1153,44 @@ private extension EventQuickAddSheet {
         }
         
         return VaccinePreview(seriesDates: series, boosterRounds: rounds)
+    }
+    
+    // Helper para obtener la previsualización actual de vacuna según el estado
+    func currentVaccinePreview() -> VaccinePreview? {
+        vaccinePreview(
+            start: eventDate,
+            seriesCount: scheduleEnabled ? vaccineSeriesDoseCount : 0, // extra; 0 → solo la inicial
+            seriesSpacingValue: vaccineSeriesSpacingValue,
+            seriesSpacingUnit: vaccineSeriesSpacingUnit,
+            boostersEnabled: boostersEnabled,
+            boosterFreqValue: boosterFrequencyValue,
+            boosterFreqUnit: boosterFrequencyUnit,
+            boosterRounds: boosterRoundsCount,
+            boosterIncludesSeries: boosterIncludesSeries
+        )
+    }
+    
+    // Helper para previsualización de medicamentos (incluye refuerzo de desparasitación si aplica)
+    func currentMedicationPreviewDates() -> [Date]? {
+        guard kind == .medication else { return nil }
+        var dates: [Date] = [eventDate]
+        if scheduleEnabled {
+            if let generated = medicationPreview(
+                start: eventDate,
+                mode: scheduleMode,
+                intervalValue: intervalValue,
+                intervalUnit: intervalUnit,
+                durationDays: durationDays,
+                timesPerDay: timesPerDay
+            ) {
+                dates = generated
+            }
+        }
+        if isDeworming && dewormBoosterEnabled {
+            let booster = addInterval(dewormBoosterWeeks, unit: .weeks, to: eventDate)
+            if !dates.contains(booster) { dates.append(booster) }
+        }
+        return dates.sorted()
     }
     
     // Previsualización/Resumen de medicamentos (ambos modos)
@@ -1105,17 +1214,8 @@ private extension EventQuickAddSheet {
             }
             return dates
         case .perDay:
-            // Replica la lógica de scheduleFuture para que coincida
-            let total = max(1, timesPerDay * durationDays)
-            let stepHours = Int((24.0 / max(1.0, Double(timesPerDay))).rounded())
-            var dates: [Date] = [start]
-            var current = start
-            if total > 1 {
-                for _ in 1..<total {
-                    current = cal.date(byAdding: .hour, value: stepHours, to: current) ?? current
-                    dates.append(current)
-                }
-            }
+            // Genera un patrón de M veces por día durante N días, respetando la hora ancla
+            let dates = generateDailySchedule(start: start, days: durationDays, timesPerDay: timesPerDay)
             return dates
         }
     }
@@ -1455,3 +1555,4 @@ private extension Double {
             .modelContainer(for: Pet.self, inMemory: true)
     }
 }
+

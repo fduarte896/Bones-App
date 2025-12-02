@@ -8,6 +8,7 @@
 import SwiftUI
 import PhotosUI
 import SwiftData
+import UIKit
 
 struct EditPetSheet: View {
     @Environment(\.dismiss) private var dismiss

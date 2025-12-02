@@ -4,4 +4,16 @@
    <FileRef
       location = "self:">
    </FileRef>
+   <FileRef
+      location = "group:NextEventPayload.swift">
+   </FileRef>
+   <FileRef
+      location = "group:NextEventPublisher.swift">
+   </FileRef>
+   <FileRef
+      location = "group:OpenAppIntent.swift">
+   </FileRef>
+   <FileRef
+      location = "group:BonesNextEventWidget.swift">
+   </FileRef>
 </Workspace>

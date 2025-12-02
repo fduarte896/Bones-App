@@ -23,11 +23,11 @@ struct PetGroomingTab: View {
     // Secciones agrupadas por día: primero próximas (asc), luego pasadas (desc)
     private var groupedSections: [(title: String, items: [Grooming])] {
         let cal = Calendar.current
-        let startOfToday = cal.startOfDay(for: Date())
+        let now = Date()
         
-        // Dividir en próximas (>= hoy) y pasadas (< hoy)
-        let upcoming = viewModel.groomings.filter { $0.date >= startOfToday }
-        let past = viewModel.groomings.filter { $0.date < startOfToday }
+        // Dividir en próximas y pasadas
+        let upcoming = viewModel.groomings.filter { $0.date >= cal.startOfDay(for: now) }
+        let past = viewModel.groomings.filter { $0.date < cal.startOfDay(for: now) }
         
         // Agrupar por día (startOfDay)
         func groupByDay(_ items: [Grooming]) -> [Date: [Grooming]] {

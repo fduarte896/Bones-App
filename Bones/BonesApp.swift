@@ -10,6 +10,8 @@ import SwiftData
 
 @main
 struct BonesApp: App {
+    private let appGroupID = "group.Felipeduarte.bones"
+    
     var body: some Scene {
         WindowGroup {
             ContentView()
@@ -21,6 +23,8 @@ struct BonesApp: App {
                     Grooming.self,
                     WeightEntry.self
                 ])
+                // Publica el “próximo evento” al aparecer y en cada cambio
+                .syncNextEvent(appGroupID: appGroupID)
                 .task {
                     await NotificationManager.shared.requestAuthorization()
                 }

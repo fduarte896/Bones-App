@@ -418,7 +418,7 @@ private struct SinglePetDashboardView: View {
         return InfoCard(
             icon: "syringe",
             title: "Próxima vacuna",
-            primary: next?.date.formatted(date: .abbreviated, time: .shortened) ?? "Sin programar",
+            primary: next?.date.formatted(date: .abbreviated, time: .omitted) ?? "Sin programar",
             secondary: next?.vaccineName
         )
         .contextMenu {
@@ -450,7 +450,7 @@ private struct SinglePetDashboardView: View {
         return InfoCard(
             icon: "ladybug.fill",
             title: "Próxima desparasitación",
-            primary: next?.date.formatted(date: .abbreviated, time: .shortened) ?? "Sin programar",
+            primary: next?.date.formatted(date: .abbreviated, time: .omitted) ?? "Sin programar",
             secondary: next?.notes
         )
         .contextMenu {
@@ -709,7 +709,7 @@ private struct PetCarouselCard: View {
         return InfoCard(
             icon: "syringe",
             title: "Próxima vacuna",
-            primary: next?.date.formatted(date: .abbreviated, time: .shortened) ?? "Sin programar",
+            primary: next?.date.formatted(date: .abbreviated, time: .omitted) ?? "Sin programar",
             secondary: next?.vaccineName
         )
         .contextMenu {
@@ -741,7 +741,7 @@ private struct PetCarouselCard: View {
         return InfoCard(
             icon: "ladybug.fill",
             title: "Próxima desparasitación",
-            primary: next?.date.formatted(date: .abbreviated, time: .shortened) ?? "Sin programar",
+            primary: next?.date.formatted(date: .abbreviated, time: .omitted) ?? "Sin programar",
             secondary: next?.notes
         )
         .contextMenu {
@@ -1146,3 +1146,4 @@ private enum PetsListPreviewData {
         .modelContainer(container)
         .environment(\.locale, Locale(identifier: "es"))
 }
+
