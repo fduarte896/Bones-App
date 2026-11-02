@@ -1,6 +1,6 @@
 import Foundation
 
-struct WeightSummary: Hashable {
+nonisolated struct WeightSummary: Hashable {
     struct Point: Hashable, Identifiable {
         let date: Date
         let kg: Double

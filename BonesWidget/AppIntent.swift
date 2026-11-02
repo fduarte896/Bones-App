@@ -14,8 +14,8 @@ enum EventTypeIntent: String, AppEnum {
     case deworming
     case weight
 
-    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Tipo de evento"
-    static var caseDisplayRepresentations: [EventTypeIntent: DisplayRepresentation] = [
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Tipo de evento"
+    static let caseDisplayRepresentations: [EventTypeIntent: DisplayRepresentation] = [
         .all: "Todos",
         .vaccine: "Vacunas",
         .deworming: "Desparasitación",
@@ -24,8 +24,8 @@ enum EventTypeIntent: String, AppEnum {
 }
 
 struct PetSelectionIntent: WidgetConfigurationIntent {
-    static var title: LocalizedStringResource = "Mascota"
-    static var description = IntentDescription("Selecciona la mascota y el tipo de evento a mostrar.")
+    static let title: LocalizedStringResource = "Mascota"
+    static let description = IntentDescription("Selecciona la mascota y el tipo de evento a mostrar.")
 
     @Parameter(title: "Mascota")
     var pet: PetEntity?
@@ -35,8 +35,8 @@ struct PetSelectionIntent: WidgetConfigurationIntent {
 }
 
 struct PetEntity: AppEntity, Hashable, Identifiable {
-    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Mascota"
-    static var defaultQuery = PetQuery()
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Mascota"
+    static let defaultQuery = PetQuery()
 
     let id: String
     let name: String

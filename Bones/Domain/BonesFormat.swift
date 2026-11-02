@@ -2,7 +2,7 @@ import Foundation
 
 /// Textos de fechas y cantidades. La interfaz está en español, así que las fechas
 /// también, aunque el teléfono esté en otro idioma.
-enum BonesFormat {
+nonisolated enum BonesFormat {
     static let locale: Locale = {
         let current = Locale.autoupdatingCurrent
         return current.language.languageCode == .spanish ? current : Locale(identifier: "es")

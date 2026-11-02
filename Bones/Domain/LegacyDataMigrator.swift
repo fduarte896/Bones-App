@@ -6,7 +6,6 @@ import SwiftData
 /// Antes, el producto antiparasitario se escribía en las notas y la dosis iba dentro
 /// del nombre ("Drontal Plus (dosis 1/2)"). Esta pasada mueve cada cosa a su campo.
 /// No borra registros ni cambia qué está aplicado y qué está pendiente.
-@MainActor
 enum LegacyDataMigrator {
     static func runIfNeeded(context: ModelContext, defaults: UserDefaults = .standard) {
         guard !defaults.bool(forKey: AppStorageKey.didMigrateToRecords) else { return }
@@ -39,7 +38,7 @@ enum LegacyDataMigrator {
     }
 }
 
-extension String {
+nonisolated extension String {
     var capitalizingFirstLetter: String {
         prefix(1).uppercased() + dropFirst()
     }

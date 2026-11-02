@@ -3,7 +3,6 @@ import SwiftData
 import WidgetKit
 
 /// Copia las próximas fechas al contenedor compartido para que el widget las lea.
-@MainActor
 enum WidgetDataPublisher {
     static func update(using context: ModelContext, now: Date = .now, calendar: Calendar = .current) {
         let pets = (try? context.fetch(FetchDescriptor<Pet>(sortBy: [SortDescriptor(\.name)]))) ?? []

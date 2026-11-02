@@ -7,10 +7,13 @@ struct PetPhotoPicker: View {
 
     @State private var pickedItem: PhotosPickerItem?
     @State private var preview: UIImage?
+    @State private var isPicking = false
 
     var body: some View {
         VStack(spacing: Theme.Spacing.row) {
-            PhotosPicker(selection: $pickedItem, matching: .images) {
+            // Un botón con `.photosPicker` en vez de `PhotosPicker`: su etiqueta es un
+            // cierre `Sendable` y no podría leer el estado de la vista en Swift 6.
+            Button(action: pickPhoto) {
                 ZStack {
                     Circle()
                         .fill(.tint.quaternary)
@@ -30,6 +33,7 @@ struct PetPhotoPicker: View {
                 .clipShape(.circle)
             }
             .buttonStyle(.plain)
+            .photosPicker(isPresented: $isPicking, selection: $pickedItem, matching: .images)
             .accessibilityLabel(photoData == nil ? "Añadir foto" : "Cambiar foto")
 
             if photoData != nil {
@@ -49,6 +53,10 @@ struct PetPhotoPicker: View {
             guard let pickedItem, let data = try? await pickedItem.loadTransferable(type: Data.self) else { return }
             photoData = await ImageDownscaler.jpegData(from: data, maxDimension: 1024) ?? data
         }
+    }
+
+    private func pickPhoto() {
+        isPicking = true
     }
 
     private func removePhoto() {

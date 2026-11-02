@@ -2,7 +2,6 @@ import Foundation
 import SwiftData
 
 /// Escribe en el historial de una mascota y mantiene al día la próxima fecha.
-@MainActor
 struct HealthLog {
     let context: ModelContext
     var calendar: Calendar = .current

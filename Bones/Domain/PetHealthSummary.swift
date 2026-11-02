@@ -1,7 +1,7 @@
 import Foundation
 
 /// Todo lo que la ficha necesita saber de una mascota, ya calculado.
-struct PetHealthSummary {
+nonisolated struct PetHealthSummary {
     let vaccines: [CareItem]
     let internalDeworming: CareItem
     let externalDeworming: CareItem
@@ -48,12 +48,19 @@ struct PetHealthSummary {
             .sorted { ($0.nextDate ?? .distantFuture) < ($1.nextDate ?? .distantFuture) }
     }
 
+    /// Lo que conviene abrir cuando el historial cabe junto a la ficha (iPhone Duo abierto):
+    /// lo más urgente; si nada urge, lo primero que tenga historial.
+    var featured: CareKind? {
+        needingAttention.first?.kind
+            ?? (dewormings + vaccines).first { $0.status != .unrecorded }?.kind
+    }
+
     func item(for kind: CareKind) -> CareItem? {
         (dewormings + vaccines).first { $0.kind == kind }
     }
 }
 
-extension String {
+nonisolated extension String {
     var nilIfBlank: String? {
         let trimmed = trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? nil : trimmed

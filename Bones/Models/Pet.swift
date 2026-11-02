@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 
 @Model
-final class Pet {
+nonisolated final class Pet {
     @Attribute(.unique) var id: UUID
     var name: String
     var species: Species

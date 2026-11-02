@@ -1,6 +1,6 @@
 import Foundation
 
-enum Sex: String, Codable, CaseIterable, Identifiable {
+nonisolated enum Sex: String, Codable, CaseIterable, Identifiable {
     case male, female, unknown
 
     var id: Self { self }

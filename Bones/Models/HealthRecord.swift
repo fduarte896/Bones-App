@@ -5,7 +5,7 @@ import SwiftData
 ///
 /// Un registro con `isCompleted == true` es algo que ya se aplicó en `date`.
 /// Uno con `isCompleted == false` es la próxima fecha en la que toca.
-protocol HealthRecord: PersistentModel {
+nonisolated protocol HealthRecord: PersistentModel {
     var id: UUID { get set }
     var date: Date { get set }
     var notes: String? { get set }
@@ -17,7 +17,7 @@ protocol HealthRecord: PersistentModel {
     var pet: Pet? { get set }
 }
 
-extension HealthRecord {
+nonisolated extension HealthRecord {
     var repeatRule: RepeatRule? {
         get { rrule.flatMap(RepeatRule.init(rrule:)) }
         set {

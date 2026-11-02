@@ -9,7 +9,7 @@ struct PrescriptionPhotoSection: View {
     @State private var preview: UIImage?
     @State private var pickedItem: PhotosPickerItem?
     @State private var isShowingCamera = false
-    @State private var cameraData: Data?
+    @State private var cameraImage: UIImage?
 
     private var canUseCamera: Bool {
         UIImagePickerController.isSourceTypeAvailable(.camera)
@@ -35,7 +35,7 @@ struct PrescriptionPhotoSection: View {
                     Label("Añadir foto de la receta", systemImage: "camera")
                 }
                 .fullScreenCover(isPresented: $isShowingCamera) {
-                    CameraPicker(imageData: $cameraData)
+                    CameraPicker { cameraImage = $0 }
                         .ignoresSafeArea()
                 }
             } else {
@@ -55,8 +55,9 @@ struct PrescriptionPhotoSection: View {
                     guard let pickedItem else { return }
                     await store(try? await pickedItem.loadTransferable(type: Data.self))
                 }
-                .task(id: cameraData?.count) {
-                    await store(cameraData)
+                .task(id: cameraImage) {
+                    guard let cameraImage else { return }
+                    photoData = await ImageDownscaler.jpegData(from: cameraImage, maxDimension: 2000)
                 }
         }
     }
@@ -69,7 +70,7 @@ struct PrescriptionPhotoSection: View {
     private func removePhoto() {
         photoData = nil
         pickedItem = nil
-        cameraData = nil
+        cameraImage = nil
     }
 
     private func showCamera() {

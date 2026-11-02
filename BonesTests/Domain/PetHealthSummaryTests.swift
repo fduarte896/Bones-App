@@ -122,4 +122,24 @@ struct PetHealthSummaryTests {
         let weight = try #require(summary().weight)
         #expect(weight.deltaKg == nil)
     }
+
+    @Test func featuredIsTheMostUrgentItem() {
+        addDeworming("Drontal Plus", at: -100, applied: true)
+        addVaccine("Antirrábica", at: -400, applied: true)
+        addVaccine("Antirrábica", at: -35, applied: false)
+        addDeworming("Bravecto", kind: .external, at: -20, applied: true)
+        addDeworming("Bravecto", kind: .external, at: 10, applied: false)
+
+        #expect(summary().featured == .vaccine(key: CareKind.vaccineKey(for: "Antirrábica")))
+    }
+
+    @Test func featuredFallsBackToTheFirstRecordedItem() {
+        addDeworming("Bravecto", kind: .external, at: -10, applied: true)
+        #expect(summary().featured == .deworming(.external))
+    }
+
+    @Test func featuredIsNilWithoutHistory() {
+        context.insert(WeightEntry(date: day(-3), pet: pet, weightKg: 9.4))
+        #expect(summary().featured == nil)
+    }
 }

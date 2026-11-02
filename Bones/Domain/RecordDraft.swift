@@ -1,7 +1,7 @@
 import Foundation
 
 /// Lo que el usuario va escribiendo en la hoja de registro, antes de guardarlo.
-struct RecordDraft: Equatable {
+nonisolated struct RecordDraft: Equatable {
     enum Kind: String, CaseIterable, Identifiable {
         case vaccine, deworming, weight
 

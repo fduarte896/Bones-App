@@ -1,8 +1,8 @@
-import SwiftUI
+import UIKit
+import ImageIO
 
 /// Decodifica las fotos de las mascotas una sola vez y a tamaño de avatar,
 /// en lugar de decodificar la foto completa cada vez que se dibuja una vista.
-@MainActor
 final class AvatarThumbnailer {
     static let shared = AvatarThumbnailer()
 
@@ -12,22 +12,22 @@ final class AvatarThumbnailer {
         let cacheKey = "\(key)-\(data.count)-\(Int(pointSize))" as NSString
         if let cached = cache.object(forKey: cacheKey) { return cached }
 
-        let side = pointSize * scale
-        guard let image = UIImage(data: data),
-              let thumbnail = await image.byPreparingThumbnail(ofSize: image.size.aspectFilling(side: side)) else {
-            return nil
-        }
+        guard let thumbnail = await Self.decode(data, side: pointSize * scale) else { return nil }
         cache.setObject(thumbnail, forKey: cacheKey)
         return thumbnail
     }
-}
 
-private extension CGSize {
-    /// El tamaño más pequeño con estas proporciones que cubre un cuadrado de lado `side`.
-    func aspectFilling(side: Double) -> CGSize {
-        let shortest = min(width, height)
-        guard shortest > 0 else { return CGSize(width: side, height: side) }
-        let factor = side / shortest
-        return CGSize(width: width * factor, height: height * factor)
+    /// El avatar se recorta en círculo, así que su lado *corto* debe cubrir `side`.
+    @concurrent
+    nonisolated private static func decode(_ data: Data, side: Double) async -> UIImage? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let width = properties[kCGImagePropertyPixelWidth] as? Double,
+              let height = properties[kCGImagePropertyPixelHeight] as? Double,
+              min(width, height) > 0 else {
+            return nil
+        }
+        let longestNeeded = side * max(width, height) / min(width, height)
+        return ImageDownscaler.thumbnail(from: data, maxPixelSize: longestNeeded)
     }
 }

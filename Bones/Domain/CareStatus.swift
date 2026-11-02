@@ -1,6 +1,6 @@
 import Foundation
 
-enum CareStatus: Hashable {
+nonisolated enum CareStatus: Hashable {
     /// No hay nada registrado ni programado.
     case unrecorded
     /// Hay historial, pero no se sabe cuándo toca de nuevo.

@@ -6,6 +6,13 @@ struct BonesApp: App {
     private let container: ModelContainer
 
     init() {
+        #if DEBUG
+        // `-demoData`: mascotas de ejemplo en memoria, para probar sin tocar datos reales.
+        if ProcessInfo.processInfo.arguments.contains("-demoData") {
+            container = PreviewData.container()
+            return
+        }
+        #endif
         do {
             container = try ModelContainer(for: Pet.self, Vaccine.self, Deworming.self, WeightEntry.self)
         } catch {

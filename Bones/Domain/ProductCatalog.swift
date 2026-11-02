@@ -1,7 +1,7 @@
 import Foundation
 
 /// Nombres que se proponen al registrar, para escribir menos.
-enum ProductCatalog {
+nonisolated enum ProductCatalog {
     static func defaultVaccines(for species: Species) -> [String] {
         switch species {
         case .perro: ["Antirrábica", "Polivalente", "Leptospirosis", "Tos de las perreras"]

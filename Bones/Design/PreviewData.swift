@@ -2,7 +2,6 @@ import Foundation
 import SwiftData
 
 /// Datos de ejemplo para las vistas previas de Xcode.
-@MainActor
 enum PreviewData {
     static func container(seeded: Bool = true) -> ModelContainer {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)

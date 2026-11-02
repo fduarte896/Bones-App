@@ -1,7 +1,7 @@
 import Foundation
 
 /// Las versiones anteriores escribían la dosis dentro del nombre: "Rabia (dosis 2/3)".
-enum DoseLabel {
+nonisolated enum DoseLabel {
     /// Separa "Rabia (dosis 2/3)" en ("Rabia", "Dosis 2/3"). Sin sufijo devuelve el nombre tal cual.
     static func split(_ name: String) -> (base: String, dose: String?) {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)

@@ -8,6 +8,8 @@ struct PetFichaView: View {
     let zoom: Namespace.ID
     /// Sube cada vez que se guarda algo; dispara la confirmación del botón.
     let savedCount: Int
+    /// Lo que está abierto en la columna de detalle.
+    @Binding var selection: CareRoute?
     @Binding var sheet: RootSheet?
     let onSelect: (Pet) -> Void
 
@@ -19,7 +21,7 @@ struct PetFichaView: View {
         let summary = PetHealthSummary(pet: pet)
         let attention = summary.needingAttention
 
-        List {
+        List(selection: $selection) {
             if pets.count > 1 {
                 Section {
                     PetPicker(pets: pets, selected: pet, onSelect: onSelect)

@@ -1,6 +1,6 @@
 import Foundation
 
-enum DewormingKind: String, CaseIterable, Identifiable {
+nonisolated enum DewormingKind: String, CaseIterable, Identifiable {
     /// Parásitos intestinales: pastillas, jarabes, pastas.
     case `internal`
     /// Pulgas y garrapatas: pipetas, collares, masticables.

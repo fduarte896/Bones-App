@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 
 @Model
-final class WeightEntry {
+nonisolated final class WeightEntry {
     @Attribute(.unique) var id: UUID = UUID()
     var date: Date
     var title: String = "Peso"

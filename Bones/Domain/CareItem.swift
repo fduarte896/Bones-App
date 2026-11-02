@@ -1,7 +1,7 @@
 import Foundation
 
 /// Resumen de una vacuna o de un tipo de desparasitación: lo último que se aplicó y cuándo toca.
-struct CareItem: Identifiable, Hashable {
+nonisolated struct CareItem: Identifiable, Hashable {
     let kind: CareKind
     let title: String
     let lastDate: Date?

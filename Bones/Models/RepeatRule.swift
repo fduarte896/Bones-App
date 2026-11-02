@@ -4,7 +4,7 @@ import Foundation
 ///
 /// Se guarda en el campo `rrule` con el mismo formato que usaban las versiones
 /// anteriores (`FREQ=MONTHLY;INTERVAL=3`), así los datos existentes siguen valiendo.
-struct RepeatRule: Hashable, Identifiable {
+nonisolated struct RepeatRule: Hashable, Identifiable {
     enum Unit: String, CaseIterable {
         case days = "DAILY"
         case weeks = "WEEKLY"

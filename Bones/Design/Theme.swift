@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Medidas y animaciones compartidas, para que toda la app se sienta igual.
-enum Theme {
+nonisolated enum Theme {
     enum AvatarSize {
         static let chip = 24.0
         static let header = 60.0

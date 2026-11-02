@@ -1,6 +1,6 @@
 import Foundation
 
-enum Species: String, Codable, CaseIterable, Identifiable {
+nonisolated enum Species: String, Codable, CaseIterable, Identifiable {
     case perro, gato
 
     var id: Self { self }

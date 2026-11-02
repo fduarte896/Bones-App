@@ -6,7 +6,6 @@ import UserNotifications
 ///
 /// En vez de programar y cancelar aviso por aviso, cada cambio vuelve a calcular
 /// la lista completa. Son pocas fechas y así nunca queda un aviso huérfano.
-@MainActor
 final class ReminderScheduler: NSObject, UNUserNotificationCenterDelegate {
     static let shared = ReminderScheduler()
 

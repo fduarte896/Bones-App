@@ -1,7 +1,7 @@
 import Foundation
 
 /// Un recordatorio listo para programar. No depende de SwiftData, así puede cruzar actores.
-struct ReminderPlan: Hashable, Sendable {
+nonisolated struct ReminderPlan: Hashable, Sendable {
     let identifier: String
     let title: String
     let body: String

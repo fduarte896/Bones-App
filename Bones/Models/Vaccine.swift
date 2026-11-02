@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 
 @Model
-final class Vaccine: HealthRecord {
+nonisolated final class Vaccine: HealthRecord {
     @Attribute(.unique) var id: UUID = UUID()
     var date: Date
     var title: String = "Vacuna"

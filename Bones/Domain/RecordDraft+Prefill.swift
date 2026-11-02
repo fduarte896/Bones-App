@@ -1,7 +1,7 @@
 import Foundation
 
 /// Cómo llega rellena la hoja de registro: con lo que ya se sabe de la mascota.
-extension RecordDraft {
+nonisolated extension RecordDraft {
     /// Un registro nuevo, con lo último que se usó como punto de partida.
     static func new(kind: Kind, vaccineName: String? = nil, dewormingKind: DewormingKind = .internal,
                     date: Date = .now, summary: PetHealthSummary) -> RecordDraft {
