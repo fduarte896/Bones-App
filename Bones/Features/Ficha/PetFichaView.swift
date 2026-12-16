@@ -8,7 +8,9 @@ struct PetFichaView: View {
     let zoom: Namespace.ID
     /// Sube cada vez que se guarda algo; dispara la confirmación del botón.
     let savedCount: Int
-    /// Lo que está abierto en la columna de detalle.
+    /// Con el iPhone Duo abierto: el historial va en el panel de al lado en vez de empujarse.
+    let twoPanes: Bool
+    /// El historial abierto.
     @Binding var selection: CareRoute?
     @Binding var sheet: RootSheet?
     let onSelect: (Pet) -> Void
@@ -21,7 +23,7 @@ struct PetFichaView: View {
         let summary = PetHealthSummary(pet: pet)
         let attention = summary.needingAttention
 
-        List(selection: $selection) {
+        List {
             if pets.count > 1 {
                 Section {
                     PetPicker(pets: pets, selected: pet, onSelect: onSelect)
@@ -45,7 +47,8 @@ struct PetFichaView: View {
 
             Section("Desparasitación") {
                 ForEach(DewormingKind.allCases) { kind in
-                    DewormingLink(pet: pet, kind: kind, summary: summary, zoom: zoom) {
+                    DewormingLink(pet: pet, kind: kind, summary: summary,
+                                  selection: $selection, twoPanes: twoPanes, zoom: zoom) {
                         register(.init(pet: pet, kind: .deworming, dewormingKind: kind))
                     }
                 }
@@ -53,20 +56,20 @@ struct PetFichaView: View {
 
             Section("Vacunas") {
                 ForEach(summary.vaccines) { item in
-                    NavigationLink(value: CareRoute.care(petID: pet.id, kind: item.kind)) {
+                    CareRouteLink(route: .care(petID: pet.id, kind: item.kind),
+                                  selection: $selection, twoPanes: twoPanes, zoom: zoom) {
                         VaccineRow(item: item)
                     }
-                    .matchedTransitionSource(id: CareRoute.care(petID: pet.id, kind: item.kind), in: zoom)
                 }
                 Button("Añadir vacuna", systemImage: "plus", action: addVaccine)
             }
 
             Section("Peso") {
                 if let weight = summary.weight {
-                    NavigationLink(value: CareRoute.weight(petID: pet.id)) {
+                    CareRouteLink(route: .weight(petID: pet.id),
+                                  selection: $selection, twoPanes: twoPanes, zoom: zoom) {
                         WeightRow(summary: weight)
                     }
-                    .matchedTransitionSource(id: CareRoute.weight(petID: pet.id), in: zoom)
                 } else {
                     Button("Registrar peso", systemImage: "plus", action: addWeight)
                 }
@@ -76,24 +79,36 @@ struct PetFichaView: View {
         .animation(reduceMotion ? nil : Theme.contentChange, value: attention)
         .navigationTitle(pet.name)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu("Más", systemImage: "ellipsis") {
-                    Button("Editar a \(pet.name)", systemImage: "pencil", action: editPet)
-                    Button("Añadir mascota", systemImage: "plus", action: addPet)
-                    Divider()
-                    Button("Ajustes", systemImage: "gearshape", action: openSettings)
-                }
+            // La única columna vertical de botones queda del lado del historial;
+            // con dos paneles, el menú de la ficha se queda en su barra.
+            if #available(iOS 27.1, *) {
+                moreMenu.axisBehavior(twoPanes ? .horizontalOnly : .automatic)
+            } else {
+                moreMenu
             }
         }
         .safeAreaInset(edge: .bottom) {
             RegisterButton(isConfirming: isConfirming, action: registerAnything)
         }
+        .leadingPane(twoPanes)
         .onChange(of: savedCount, confirmSave)
         .task(id: confirmationID) {
             guard isConfirming else { return }
             try? await Task.sleep(for: .seconds(1.8))
             guard !Task.isCancelled else { return }
             isConfirming = false
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var moreMenu: some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) {
+            Menu("Más", systemImage: "ellipsis") {
+                Button("Editar a \(pet.name)", systemImage: "pencil", action: editPet)
+                Button("Añadir mascota", systemImage: "plus", action: addPet)
+                Divider()
+                Button("Ajustes", systemImage: "gearshape", action: openSettings)
+            }
         }
     }
 

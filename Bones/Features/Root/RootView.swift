@@ -9,19 +9,23 @@ struct RootView: View {
     @Query(sort: \Pet.name) private var pets: [Pet]
     @AppStorage(AppStorageKey.selectedPetID) private var selectedPetID = ""
 
-    /// Lo que muestra la columna de detalle. En pantalla compacta (iPhone, o el Duo
-    /// cerrado) las columnas se apilan y `nil` es estar en la ficha.
+    /// El historial abierto: empujado sobre la ficha o, con el iPhone Duo abierto,
+    /// en el panel de al lado. `nil` es estar solo en la ficha.
     @State private var route: CareRoute?
-    /// Si la ruta la eligió la app al haber sitio para dos columnas, y no la persona.
+    /// Si la ruta la eligió la app al haber sitio para dos paneles, y no la persona.
     @State private var isRouteAutomatic = false
-    @State private var foldPosition: CGFloat?
-    @State private var columnVisibility = NavigationSplitViewVisibility.all
+    @State private var panes = PaneMetrics()
     @State private var sheet: RootSheet?
     @State private var savedCount = 0
     @Namespace private var zoom
 
     private var selectedPet: Pet? {
         pets.first { $0.id.uuidString == selectedPetID } ?? pets.first
+    }
+
+    /// Dónde partir la pantalla en dos paneles, o `nil` si va una sola pila.
+    private var splitOffset: CGFloat? {
+        sizeClass == .regular ? panes.splitOffset : nil
     }
 
     /// Lo que toca la persona en la ficha deja de ser una elección automática.
@@ -34,31 +38,57 @@ struct RootView: View {
         }
     }
 
+    /// La misma ruta, vista como la pila de navegación de una sola columna.
+    private var path: Binding<[CareRoute]> {
+        Binding {
+            route.map { [$0] } ?? []
+        } set: { newPath in
+            chosenRoute.wrappedValue = newPath.last
+        }
+    }
+
     var body: some View {
         Group {
             if let pet = selectedPet {
-                NavigationSplitView(columnVisibility: $columnVisibility) {
-                    PetFichaView(pet: pet, pets: pets, zoom: zoom, savedCount: savedCount,
-                                 selection: chosenRoute, sheet: $sheet, onSelect: select)
-                        .navigationSplitViewColumnWidth(min: foldPosition, ideal: foldPosition ?? 360,
-                                                        max: foldPosition)
-                        .toolbar(removing: .sidebarToggle)
-                } detail: {
-                    detail
+                if let splitOffset {
+                    HingeSplit(fold: splitOffset) {
+                        NavigationStack {
+                            ficha(for: pet, twoPanes: true)
+                        }
+                        NavigationStack {
+                            detail
+                        }
+                        .id(route)
+                    }
+                    .overlay(alignment: .topLeading) {
+                        Rectangle()
+                            .fill(.separator)
+                            .frame(width: 1)
+                            .offset(x: splitOffset)
+                            .ignoresSafeArea()
+                            .allowsHitTesting(false)
+                    }
+                    .transition(.opacity)
+                } else {
+                    NavigationStack(path: path) {
+                        ficha(for: pet, twoPanes: false)
+                            .navigationDestination(for: CareRoute.self) { route in
+                                CareRouteDestination(route: route, pets: pets, zoom: zoom, onSaved: didSave)
+                            }
+                    }
+                    .transition(.opacity)
                 }
-                .navigationSplitViewStyle(.balanced)
-                .transition(.opacity)
             } else {
-                WelcomeView(onAddPet: addPet)
+                WelcomeView(fold: splitOffset, onAddPet: addPet)
                     .transition(.opacity)
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .animation(Theme.contentChange, value: selectedPet == nil)
-        .background {
-            // Toda la ventana, áreas seguras incluidas: es la referencia de las columnas.
-            Color.clear
-                .ignoresSafeArea()
-                .onFoldPositionChange { foldPosition = $0 }
+        .onGeometryChange(for: PaneMetrics.self) { proxy in
+            PaneMetrics(proxy)
+        } action: { metrics in
+            panes = metrics
         }
         .sheet(item: $sheet) { sheet in
             switch sheet {
@@ -81,9 +111,14 @@ struct RootView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { DataSync.afterChange(in: context) }
         }
-        .onChange(of: sizeClass, initial: true) { syncRoute() }
+        .onChange(of: splitOffset != nil, initial: true) { syncRoute() }
         .onChange(of: selectedPet?.id) { syncRoute() }
         .onChange(of: pets.map(\.id)) { syncRoute() }
+    }
+
+    private func ficha(for pet: Pet, twoPanes: Bool) -> some View {
+        PetFichaView(pet: pet, pets: pets, zoom: zoom, savedCount: savedCount, twoPanes: twoPanes,
+                     selection: chosenRoute, sheet: $sheet, onSelect: select)
     }
 
     @ViewBuilder
@@ -96,18 +131,18 @@ struct RootView: View {
         }
     }
 
-    /// Mantiene la columna de detalle coherente con la mascota y con el espacio disponible.
+    /// Mantiene el historial abierto coherente con la mascota y con el espacio disponible.
     ///
-    /// Con dos columnas nunca queda vacía: se abre lo más urgente. Al cerrar el Duo,
-    /// una ruta elegida por la app se descarta para volver a la ficha; una elegida por
-    /// la persona se conserva, como hace el sistema con cualquier navegación.
+    /// Con dos paneles el segundo nunca queda vacío: se abre lo más urgente. Al cerrar
+    /// el Duo, una ruta elegida por la app se descarta para volver a la ficha; una
+    /// elegida por la persona se conserva, como hace el sistema con cualquier navegación.
     private func syncRoute() {
         guard let pet = selectedPet else {
             route = nil
             return
         }
         let isCurrent = route?.petID == pet.id
-        if sizeClass == .regular {
+        if splitOffset != nil {
             guard !isCurrent else { return }
             route = Self.featuredRoute(for: pet)
             isRouteAutomatic = true
@@ -149,7 +184,7 @@ struct RootView: View {
         let petID = items.first { $0.name == "petId" }?.value
         guard let pet = pets.first(where: { $0.id.uuidString == petID }) ?? selectedPet else { return }
 
-        if sizeClass != .regular { route = nil }
+        if splitOffset == nil { route = nil }
         select(pet)
         if items.contains(where: { $0.name == "action" && $0.value == "add" }) {
             sheet = .record(RecordRequest(pet: pet, kind: .vaccine))

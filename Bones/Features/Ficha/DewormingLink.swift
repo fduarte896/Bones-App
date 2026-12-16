@@ -5,6 +5,8 @@ struct DewormingLink: View {
     let pet: Pet
     let kind: DewormingKind
     let summary: PetHealthSummary
+    @Binding var selection: CareRoute?
+    let twoPanes: Bool
     let zoom: Namespace.ID
     let onRegister: () -> Void
 
@@ -25,10 +27,9 @@ struct DewormingLink: View {
             .buttonStyle(.plain)
             .accessibilityHint("Registra la primera")
         } else {
-            NavigationLink(value: route) {
+            CareRouteLink(route: route, selection: $selection, twoPanes: twoPanes, zoom: zoom) {
                 DewormingRow(item: item, kind: kind)
             }
-            .matchedTransitionSource(id: route, in: zoom)
         }
     }
 }
